@@ -1,29 +1,1269 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Miracle AIS | Live Scanner</title>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<meta name="referrer" content="no-referrer">
+
+<title>Miracle AIS | Live Scanner</title>
+
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#18181b;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}header{background:#171717;color:white;padding:24px 20px 22px;border-bottom:4px solid #c7192c}header>div,main{max-width:480px;margin:auto}.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.brand{background:#c7192c;border-radius:14px;width:48px;height:48px;display:grid;place-items:center;flex:none}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0}small,.muted{font-size:12px;color:#71717a}.sub{color:#bdbdc4;letter-spacing:1.5px;font-size:10px;font-weight:700;margin-top:5px}.connection{margin-top:19px;font-size:12px;color:#d4d4d8}.dot{width:8px;height:8px;background:#a1a1aa;border-radius:50%;display:inline-block;margin-right:7px}.good .dot{background:#4ade80}.bad .dot{background:#fb7185}main{padding:16px 14px 32px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:white;border:1px solid #e5e7eb;border-radius:18px;padding:16px;margin-bottom:13px;box-shadow:0 3px 12px #00000006;min-width:0}.label{font-size:10px;font-weight:750;letter-spacing:1.1px;color:#71717a}.number{font-size:32px;font-weight:800;margin:6px 0;overflow-wrap:anywhere}.last{font-size:24px;color:#c7192c}.live{font-size:11px;font-weight:800;color:#71717a}.live.on{color:#c7192c}.view{position:relative;background:#202024;border-radius:14px;overflow:hidden;min-height:205px;margin:14px 0;display:grid;place-items:center}.placeholder{color:#d4d4d8;text-align:center;width:100%;padding:25px 16px}.frame{width:85%;height:100px;margin:0 auto 18px;position:relative;border:2px solid #eee;border-radius:10px;display:grid;place-items:center}.frame:after{content:'';position:absolute;left:8%;right:8%;height:2px;background:#f43f5e}.bars{width:60%;height:50px;background:repeating-linear-gradient(90deg,#e4e4e7 0 2px,transparent 2px 5px,#e4e4e7 5px 9px,transparent 9px 12px);opacity:.65}#reader{width:100%;border:0!important}#reader video{width:100%!important}button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:50px;padding:12px 16px;cursor:pointer;background:#c7192c;color:white;width:100%}button.secondary{background:#f1f1f3;color:#27272a}button:disabled{opacity:.5;cursor:default}.controls{display:flex;gap:8px;margin-top:9px}.controls button{font-size:13px;min-height:44px}.status{background:#f4f4f5;padding:13px;border-radius:12px;line-height:1.45;font-size:13px;overflow-wrap:anywhere;margin-bottom:12px}.status.ok{background:#eaf7ee;color:#166534}.status.warn{background:#fff1e7;color:#9a3412}.hint{font-size:12px;line-height:1.55;color:#71717a;margin:12px 0 0}.history{list-style:none;margin:8px 0 0;padding:0}.history li{display:flex;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #eee}.history li:last-child{border:0}.tile{background:#f1f1f3;border-radius:10px;width:38px;height:38px;display:grid;place-items:center;flex:none}.detail{flex:1;min-width:0;overflow-wrap:anywhere}.detail small{display:block;margin-top:4px}.qty{text-align:right;flex:none}.qty small{display:block;color:#166534;margin-top:4px}.foot{text-align:center;font-size:12px;color:#71717a;line-height:1.6} [hidden]{display:none!important}
-</style></head><body>
-<header><div><div class="row"><div class="brand"><svg width="30" height="30" viewBox="0 0 28 28" fill="none" stroke="white" stroke-width="2"><path d="M3 10V4h6M19 4h6v6M25 18v6h-6M9 24H3v-6M8 9v10M12 9v10M16 9v10M20 9v10"/></svg></div><div><h1>Miracle AIS</h1><div class="sub">MOBILE POS SCANNER</div></div></div><div id="connection" class="connection"><span class="dot"></span><span id="connectionText">Pairing opened</span></div></div></header>
-<main><div class="stats"><section class="card"><div class="label">TOTAL SCANS</div><div id="count" class="number">00</div><small>Accepted scans</small></section><section class="card"><div class="label">LAST SCANNED</div><div id="last" class="number last">—</div><small>Barcode / product code</small></section></div>
-<section class="card"><div class="row between"><h2>Live Scanner</h2><span id="liveLabel" class="live">● READY</span></div><div class="view"><div id="placeholder" class="placeholder"><div class="frame"><div class="bars"></div></div>Position barcode inside the frame</div><div id="reader" hidden></div></div><div id="status" class="status" role="status" aria-live="polite">Tap Start Scanning to activate your camera.</div><button id="start">Start Scanning</button><button id="stop" hidden>Stop Scanning</button><div class="controls"><button id="sound" class="secondary" aria-pressed="true">Sound: On</button><button id="torch" class="secondary" hidden>Torch: Off</button></div><p class="hint">Move the barcode out of view before scanning the same item again. Each accepted scan represents one item.</p></section>
-<section class="card"><div class="row between"><h2>Recent Scans</h2><small id="historyCount">0 items</small></div><p id="empty" class="hint">Your scan history will appear here.</p><ul id="history" class="history"></ul></section><section class="card"><button id="end" class="secondary">End Phone Session</button><p class="hint">To revoke the pairing completely, disconnect on the computer Sales page.</p></section><div class="foot">Miracle AIS · Mobile POS<br>Payment is completed on the computer.</div></main>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f3f4f6;
+  color: #18181b;
+  font: 15px -apple-system, BlinkMacSystemFont,
+        'Segoe UI', sans-serif;
+}
+
+header {
+  background: #171717;
+  color: white;
+  padding: 24px 20px 22px;
+  border-bottom: 4px solid #c7192c;
+}
+
+header > div, main {
+  max-width: 480px;
+  margin: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.brand {
+  background: #c7192c;
+  border-radius: 14px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+h1 {
+  font-size: 23px;
+  margin: 0;
+}
+
+h2 {
+  font-size: 17px;
+  margin: 0;
+}
+
+small, .muted {
+  font-size: 12px;
+  color: #71717a;
+}
+
+.sub {
+  color: #bdbdc4;
+  letter-spacing: 1.5px;
+  font-size: 10px;
+  font-weight: 700;
+  margin-top: 5px;
+}
+
+.connection {
+  margin-top: 19px;
+  font-size: 12px;
+  color: #d4d4d8;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  background: #a1a1aa;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 7px;
+}
+
+.good .dot {
+  background: #4ade80;
+}
+
+.bad .dot {
+  background: #fb7185;
+}
+
+main {
+  padding: 16px 14px 32px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 13px;
+  box-shadow: 0 3px 12px #00000006;
+  min-width: 0;
+}
+
+.label {
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.1px;
+  color: #71717a;
+}
+
+.number {
+  font-size: 32px;
+  font-weight: 800;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+
+.last {
+  font-size: 24px;
+  color: #c7192c;
+}
+
+.live {
+  font-size: 11px;
+  font-weight: 800;
+  color: #71717a;
+}
+
+.live.on {
+  color: #c7192c;
+}
+
+.view {
+  position: relative;
+  background: #202024;
+  border-radius: 14px;
+  overflow: hidden;
+  min-height: 205px;
+  margin: 14px 0;
+  display: grid;
+  place-items: center;
+}
+
+.placeholder {
+  color: #d4d4d8;
+  text-align: center;
+  width: 100%;
+  padding: 25px 16px;
+}
+
+.frame {
+  width: 85%;
+  height: 100px;
+  margin: 0 auto 18px;
+  position: relative;
+  border: 2px solid #eee;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+
+.frame:after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  height: 2px;
+  background: #f43f5e;
+}
+
+.bars {
+  width: 60%;
+  height: 50px;
+  background: repeating-linear-gradient(
+    90deg,
+    #e4e4e7 0 2px,
+    transparent 2px 5px,
+    #e4e4e7 5px 9px,
+    transparent 9px 12px
+  );
+  opacity: .65;
+}
+
+#reader {
+  width: 100%;
+  border: 0 !important;
+}
+
+#reader video {
+  width: 100% !important;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  border: 0;
+  border-radius: 12px;
+  min-height: 50px;
+  padding: 12px 16px;
+  cursor: pointer;
+  background: #c7192c;
+  color: white;
+  width: 100%;
+}
+
+button.secondary {
+  background: #f1f1f3;
+  color: #27272a;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.controls {
+  display: flex;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.controls button {
+  font-size: 13px;
+  min-height: 44px;
+}
+
+.status {
+  background: #f4f4f5;
+  padding: 13px;
+  border-radius: 12px;
+  line-height: 1.45;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+
+.status.ok {
+  background: #eaf7ee;
+  color: #166534;
+}
+
+.status.warn {
+  background: #fff1e7;
+  color: #9a3412;
+}
+
+.hint {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #71717a;
+  margin: 12px 0 0;
+}
+
+.history {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.history li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid #eee;
+}
+
+.history li:last-child {
+  border: 0;
+}
+
+.tile {
+  background: #f1f1f3;
+  border-radius: 10px;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.detail {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.detail small {
+  display: block;
+  margin-top: 4px;
+}
+
+.qty {
+  text-align: right;
+  flex: none;
+}
+
+.qty small {
+  display: block;
+  color: #166534;
+  margin-top: 4px;
+}
+
+.foot {
+  text-align: center;
+  font-size: 12px;
+  color: #71717a;
+  line-height: 1.6;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+
+    <div class="row">
+
+      <div class="brand">
+        <svg width="30" height="30"
+          viewBox="0 0 28 28"
+          fill="none"
+          stroke="white"
+          stroke-width="2">
+
+          <path d="M3 10V4h6
+                   M19 4h6v6
+                   M25 18v6h-6
+                   M9 24H3v-6
+                   M8 9v10
+                   M12 9v10
+                   M16 9v10
+                   M20 9v10"/>
+
+        </svg>
+      </div>
+
+      <div>
+        <h1>Miracle AIS</h1>
+        <div class="sub">
+          MOBILE POS SCANNER
+        </div>
+      </div>
+
+    </div>
+
+    <div id="connection" class="connection">
+      <span class="dot"></span>
+      <span id="connectionText">
+        Checking pairing...
+      </span>
+    </div>
+
+  </div>
+</header>
+
+<main>
+
+  <div class="stats">
+
+    <section class="card">
+      <div class="label">TOTAL SCANS</div>
+      <div id="count" class="number">00</div>
+      <small>Accepted scans</small>
+    </section>
+
+    <section class="card">
+      <div class="label">LAST SCANNED</div>
+      <div id="last" class="number last">—</div>
+      <small>Barcode / product code</small>
+    </section>
+
+  </div>
+
+  <section class="card">
+
+    <div class="row between">
+      <h2>Live Scanner</h2>
+      <span id="liveLabel" class="live">
+        ● READY
+      </span>
+    </div>
+
+    <div class="view">
+
+      <div id="placeholder" class="placeholder">
+
+        <div class="frame">
+          <div class="bars"></div>
+        </div>
+
+        Position barcode inside the frame
+
+      </div>
+
+      <div id="reader" hidden></div>
+
+    </div>
+
+    <div id="status"
+      class="status"
+      role="status"
+      aria-live="polite">
+
+      Checking scanner pairing...
+
+    </div>
+
+    <button id="start">
+      Start Scanning
+    </button>
+
+    <button id="stop" hidden>
+      Stop Scanning
+    </button>
+
+    <div class="controls">
+
+      <button id="sound"
+        class="secondary"
+        aria-pressed="true">
+
+        Sound: On
+
+      </button>
+
+      <button id="torch"
+        class="secondary" hidden>
+
+        Torch: Off
+
+      </button>
+
+    </div>
+
+    <p class="hint">
+      Move the barcode out of view before scanning
+      the same item again. Each accepted scan
+      represents one item.
+    </p>
+
+  </section>
+
+  <section class="card">
+
+    <div class="row between">
+
+      <h2>Recent Scans</h2>
+
+      <small id="historyCount">
+        0 items
+      </small>
+
+    </div>
+
+    <p id="empty" class="hint">
+      Your scan history will appear here.
+    </p>
+
+    <ul id="history" class="history"></ul>
+
+  </section>
+
+  <section class="card">
+
+    <button id="end" class="secondary">
+      End Phone Session
+    </button>
+
+    <p class="hint">
+      To revoke the pairing completely,
+      disconnect on the computer Sales page.
+    </p>
+
+  </section>
+
+  <div class="foot">
+    Miracle AIS · Mobile POS
+    <br>
+    Payment is completed on the computer.
+  </div>
+
+</main>
+
 <script>
-const MODE='preview';
-const SID="", KEY="";
-const $=id=>document.getElementById(id);let scanner=null,live=false,busy=false,sending=false,ended=false,blocked=false,sound=true,torch=false,audio=null,count=0,latched='',lastSeen=0;const history=new Map();
-function status(msg,type=''){ $('status').textContent=msg;$('status').className='status '+type; }
-function connection(msg,type=''){ $('connectionText').textContent=msg;$('connection').className='connection '+type; }
-function controls(){ $('start').hidden=live;$('start').disabled=busy||sending||ended||blocked;$('stop').hidden=!live;$('stop').disabled=busy;$('end').disabled=busy||sending||ended;$('liveLabel').textContent=live?'● LIVE':'● READY';$('liveLabel').className='live '+(live?'on':''); }
-function showReader(on){$('reader').hidden=!on;$('placeholder').hidden=on;}
-function requestId(){return 's'+crypto.randomUUID();}
-function transmit(code,id){if(MODE==='preview')return Promise.resolve({ok:true});return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).mbSendBarcode(SID,KEY,code,id));}
-function feedback(){try{if(navigator.vibrate)navigator.vibrate(65);if(sound&&audio&&audio.state==='running'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=920;g.gain.value=.09;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.12);}}catch(e){}}
-function record(code){count++;$('count').textContent=String(count).padStart(2,'0');$('last').textContent=code;const prev=history.get(code);history.delete(code);history.set(code,{qty:(prev?.qty||0)+1,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})});$('historyCount').textContent=count+' items';$('empty').hidden=true;const list=$('history');list.replaceChildren();[...history.entries()].reverse().slice(0,8).forEach(([barcode,item])=>{const li=document.createElement('li'),tile=document.createElement('span'),detail=document.createElement('div'),b=document.createElement('b'),time=document.createElement('small'),qty=document.createElement('div'),n=document.createElement('b'),tag=document.createElement('small');tile.className='tile';tile.textContent='▥';detail.className='detail';b.textContent=barcode;time.textContent=item.time;detail.append(b,time);qty.className='qty';n.textContent='×'+item.qty;tag.textContent=MODE==='preview'?'Local only':'Queued';qty.append(n,tag);li.append(tile,detail,qty);list.append(li);});}
-async function send(code){if(sending||ended||blocked)return;sending=true;controls();status('Sending '+code+' …');try{const r=await transmit(code,requestId());if(!r||!r.ok)throw new Error('Scan not confirmed');if(!r.duplicate)record(code);connection(MODE==='preview'?'Preview · not connected':'Sales queue responding',MODE==='preview'?'':'good');status(MODE==='preview'?'✓ '+code+' detected locally':'✓ '+code+' queued for Sales. Check computer cart.','ok');feedback();}catch(e){blocked=true;connection('Check connection','bad');status('Scan not confirmed. Check the computer cart before reconnecting: '+String(e?.message||e),'warn');}finally{sending=false;controls();if(blocked&&live)await stopCamera(false);}}
-function detected(raw){const code=String(raw||'').trim();if(!code)return;lastSeen=Date.now();if(sending||blocked||ended||code===latched)return;latched=code;send(code);}
-function missed(){if(Date.now()-lastSeen>1200)latched='';}
-async function startCamera(){if(busy||live||ended||blocked)return;busy=true;controls();try{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('Camera requires a supported HTTPS browser.');if(typeof Html5Qrcode==='undefined')throw new Error('Scanner library failed to load.');try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audio=audio||new AC();await audio.resume();}}catch(e){}showReader(true);scanner=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.ITF]});latched='';lastSeen=0;await scanner.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.floor(w*.84),height:Math.floor(Math.min(h*.65,w*.42))})},detected,missed);live=true;try{$('torch').hidden=!scanner.getRunningTrackCapabilities().torch;}catch(e){}if(!sending&&!count)status('Camera ready. Align a barcode inside the frame.');}catch(e){try{if(scanner)scanner.clear();}catch(x){}scanner=null;showReader(false);status('Camera unavailable: '+String(e?.message||e)+'. Check Safari camera permissions and open this HTTPS page directly.','warn');}finally{busy=false;controls();}}
-async function stopCamera(show=true){if(!live||busy)return;busy=true;controls();try{await scanner.stop();scanner.clear();scanner=null;live=false;torch=false;$('torch').hidden=true;$('torch').textContent='Torch: Off';showReader(false);if(show)status('Scanner paused. Tap Start Scanning to resume.');}catch(e){status('Could not stop camera. Close or reload this page.','warn');}finally{busy=false;controls();}}
-$('start').onclick=startCamera;$('stop').onclick=()=>stopCamera();$('sound').onclick=()=>{sound=!sound;$('sound').textContent='Sound: '+(sound?'On':'Off');$('sound').setAttribute('aria-pressed',String(sound));};$('torch').onclick=async()=>{try{await scanner.applyVideoConstraints({advanced:[{torch:!torch}]});torch=!torch;$('torch').textContent='Torch: '+(torch?'On':'Off');}catch(e){status('Torch is not available on this device.','warn');}};$('end').onclick=async()=>{if(sending)return;ended=true;if(live)await stopCamera(false);connection('Phone session ended');status('Phone scanning ended. Disconnect on the computer to revoke pairing.');controls();};if(MODE==='preview'){connection('Preview · not connected');status('Live camera preview only. Scans stay on this phone.');}controls();
-</script></body></html>
+
+// ==========================================
+// GOOGLE APPS SCRIPT WEB APP URL
+// ==========================================
+
+const API_URL =
+'https://script.google.com/macros/s/AKfycbzl2asfcvbbh8VvC2s06F4Y8XJMp5SNwKYtJ7zvkhFPF6QwhCaNLkBXnmfeaU5NTj7M/exec';
+
+
+// ==========================================
+// READ PAIRING SESSION FROM QR CODE
+// ==========================================
+
+const params = new URLSearchParams(
+  window.location.hash.substring(1)
+);
+
+const SID = params.get('pairId') || '';
+const KEY = params.get('key') || '';
+
+const VALID_PAIRING =
+  /^[a-f0-9]{32}$/.test(SID) &&
+  /^[a-f0-9]{64}$/.test(KEY);
+
+const $ = id => document.getElementById(id);
+
+let scanner = null;
+let live = false;
+let busy = false;
+let sending = false;
+let ended = false;
+let blocked = false;
+let sound = true;
+let torch = false;
+let audio = null;
+let count = 0;
+let latched = '';
+let lastSeen = 0;
+
+const history = new Map();
+
+
+// ==========================================
+// STATUS AND UI
+// ==========================================
+
+function status(msg, type = '') {
+
+  $('status').textContent = msg;
+
+  $('status').className =
+    'status ' + type;
+
+}
+
+function connection(msg, type = '') {
+
+  $('connectionText').textContent = msg;
+
+  $('connection').className =
+    'connection ' + type;
+
+}
+
+function controls() {
+
+  $('start').hidden = live;
+
+  $('start').disabled =
+    busy ||
+    sending ||
+    ended ||
+    blocked ||
+    !VALID_PAIRING;
+
+  $('stop').hidden = !live;
+
+  $('stop').disabled = busy;
+
+  $('end').disabled =
+    busy || sending || ended;
+
+  $('liveLabel').textContent =
+    live ? '● LIVE' : '● READY';
+
+  $('liveLabel').className =
+    'live ' + (live ? 'on' : '');
+
+}
+
+function showReader(on) {
+
+  $('reader').hidden = !on;
+  $('placeholder').hidden = on;
+
+}
+
+function requestId() {
+
+  return 's' + crypto.randomUUID();
+
+}
+
+
+// ==========================================
+// SEND BARCODE TO GOOGLE APPS SCRIPT
+// ==========================================
+
+async function transmit(code, id) {
+
+  if (!VALID_PAIRING) {
+    throw new Error(
+      'Invalid pairing. Scan a new QR code from Sales.'
+    );
+  }
+
+  const body = new URLSearchParams();
+
+  body.set('mobileAction', 'queueBarcode');
+  body.set('sid', SID);
+  body.set('key', KEY);
+  body.set('code', code);
+  body.set('requestId', id);
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+    () => controller.abort(),
+    20000
+  );
+
+  try {
+
+    const response = await fetch(API_URL, {
+
+      method: 'POST',
+
+      mode: 'cors',
+
+      credentials: 'omit',
+
+      redirect: 'follow',
+
+      body: body,
+
+      signal: controller.signal
+
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        'Server returned HTTP ' + response.status
+      );
+    }
+
+    const text = await response.text();
+
+    let result;
+
+    try {
+
+      result = JSON.parse(text);
+
+    } catch (e) {
+
+      throw new Error(
+        'Invalid server response. Check deployment access.'
+      );
+
+    }
+
+    if (!result || result.ok !== true) {
+
+      throw new Error(
+        result?.error || 'Barcode was rejected.'
+      );
+
+    }
+
+    return result;
+
+  } finally {
+
+    clearTimeout(timeout);
+
+  }
+
+}
+
+
+// ==========================================
+// SCAN SOUND AND VIBRATION
+// ==========================================
+
+function feedback() {
+
+  try {
+
+    if (navigator.vibrate) {
+      navigator.vibrate(65);
+    }
+
+    if (
+      sound &&
+      audio &&
+      audio.state === 'running'
+    ) {
+
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+
+      o.frequency.value = 920;
+      g.gain.value = .09;
+
+      o.connect(g);
+      g.connect(audio.destination);
+
+      o.start();
+      o.stop(audio.currentTime + .12);
+
+    }
+
+  } catch (e) {}
+
+}
+
+
+// ==========================================
+// RECENT SCAN HISTORY
+// ==========================================
+
+function record(code) {
+
+  count++;
+
+  $('count').textContent =
+    String(count).padStart(2, '0');
+
+  $('last').textContent = code;
+
+  const prev = history.get(code);
+
+  history.delete(code);
+
+  history.set(code, {
+
+    qty: (prev?.qty || 0) + 1,
+
+    time: new Date().toLocaleTimeString([], {
+
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+
+    })
+
+  });
+
+  $('historyCount').textContent =
+    count + ' items';
+
+  $('empty').hidden = true;
+
+  const list = $('history');
+
+  list.replaceChildren();
+
+  [...history.entries()]
+    .reverse()
+    .slice(0, 8)
+    .forEach(([barcode, item]) => {
+
+      const li = document.createElement('li');
+      const tile = document.createElement('span');
+      const detail = document.createElement('div');
+      const b = document.createElement('b');
+      const time = document.createElement('small');
+      const qty = document.createElement('div');
+      const n = document.createElement('b');
+      const tag = document.createElement('small');
+
+      tile.className = 'tile';
+      tile.textContent = '▥';
+
+      detail.className = 'detail';
+      b.textContent = barcode;
+      time.textContent = item.time;
+
+      detail.append(b, time);
+
+      qty.className = 'qty';
+
+      n.textContent = '×' + item.qty;
+
+      tag.textContent = 'Queued';
+
+      qty.append(n, tag);
+
+      li.append(tile, detail, qty);
+
+      list.append(li);
+
+    });
+
+}
+
+
+// ==========================================
+// PROCESS DETECTED BARCODE
+// ==========================================
+
+async function send(code) {
+
+  if (sending || ended || blocked) return;
+
+  sending = true;
+
+  controls();
+
+  status('Sending ' + code + ' ...');
+
+  try {
+
+    const result = await transmit(
+      code,
+      requestId()
+    );
+
+    if (!result || !result.ok) {
+
+      throw new Error('Scan not confirmed.');
+
+    }
+
+    if (!result.duplicate) {
+
+      record(code);
+
+    }
+
+    connection(
+      'Sales queue responding',
+      'good'
+    );
+
+    status(
+      '✓ ' + code +
+      ' queued for Sales. Check computer cart.',
+      'ok'
+    );
+
+    feedback();
+
+  } catch (e) {
+
+    blocked = true;
+
+    connection(
+      'Connection needs attention',
+      'bad'
+    );
+
+    status(
+      'Scan not confirmed. Check the computer cart ' +
+      'before reconnecting. Error: ' +
+      String(e?.message || e),
+      'warn'
+    );
+
+  } finally {
+
+    sending = false;
+
+    controls();
+
+    if (blocked && live) {
+
+      await stopCamera(false);
+
+    }
+
+  }
+
+}
+
+
+// ==========================================
+// DUPLICATE SCAN CONTROL
+// ==========================================
+
+function detected(raw) {
+
+  const code = String(raw || '').trim();
+
+  if (!code) return;
+
+  lastSeen = Date.now();
+
+  if (
+    sending ||
+    blocked ||
+    ended ||
+    code === latched
+  ) return;
+
+  latched = code;
+
+  send(code);
+
+}
+
+function missed() {
+
+  if (Date.now() - lastSeen > 1200) {
+
+    latched = '';
+
+  }
+
+}
+
+
+// ==========================================
+// START MOBILE CAMERA
+// ==========================================
+
+async function startCamera() {
+
+  if (
+    busy ||
+    live ||
+    ended ||
+    blocked ||
+    !VALID_PAIRING
+  ) return;
+
+  busy = true;
+
+  controls();
+
+  try {
+
+    if (
+      !window.isSecureContext ||
+      !navigator.mediaDevices?.getUserMedia
+    ) {
+
+      throw new Error(
+        'Camera requires a supported HTTPS browser.'
+      );
+
+    }
+
+    if (typeof Html5Qrcode === 'undefined') {
+
+      throw new Error(
+        'Scanner library failed to load.'
+      );
+
+    }
+
+    try {
+
+      const AC =
+        window.AudioContext ||
+        window.webkitAudioContext;
+
+      if (AC) {
+
+        audio = audio || new AC();
+
+        await audio.resume();
+
+      }
+
+    } catch (e) {}
+
+    showReader(true);
+
+    scanner = new Html5Qrcode('reader', {
+
+      formatsToSupport: [
+
+        Html5QrcodeSupportedFormats.CODE_128,
+
+        Html5QrcodeSupportedFormats.CODE_39,
+
+        Html5QrcodeSupportedFormats.EAN_13,
+
+        Html5QrcodeSupportedFormats.EAN_8,
+
+        Html5QrcodeSupportedFormats.UPC_A,
+
+        Html5QrcodeSupportedFormats.UPC_E,
+
+        Html5QrcodeSupportedFormats.ITF
+
+      ]
+
+    });
+
+    latched = '';
+    lastSeen = 0;
+
+    await scanner.start(
+
+      {
+        facingMode: 'environment'
+      },
+
+      {
+
+        fps: 12,
+
+        qrbox: (w, h) => ({
+
+          width: Math.floor(w * .84),
+
+          height: Math.floor(
+            Math.min(h * .65, w * .42)
+          )
+
+        })
+
+      },
+
+      detected,
+
+      missed
+
+    );
+
+    live = true;
+
+    try {
+
+      $('torch').hidden =
+        !scanner.getRunningTrackCapabilities().torch;
+
+    } catch (e) {}
+
+    if (!sending && !count && !blocked) {
+
+      status(
+        'Camera ready. Align a barcode inside the frame.'
+      );
+
+    }
+
+  } catch (e) {
+
+    try {
+
+      if (scanner) scanner.clear();
+
+    } catch (x) {}
+
+    scanner = null;
+
+    showReader(false);
+
+    status(
+
+      'Camera unavailable: ' +
+      String(e?.message || e) +
+      '. Check your browser camera permissions.',
+
+      'warn'
+
+    );
+
+  } finally {
+
+    busy = false;
+
+    controls();
+
+    if (blocked && live) {
+      await stopCamera(false);
+    }
+
+  }
+
+}
+
+
+// ==========================================
+// STOP MOBILE CAMERA
+// ==========================================
+
+async function stopCamera(show = true) {
+
+  if (!live || busy) return;
+
+  busy = true;
+
+  controls();
+
+  try {
+
+    await scanner.stop();
+
+    scanner.clear();
+
+    scanner = null;
+
+    live = false;
+    torch = false;
+
+    $('torch').hidden = true;
+
+    $('torch').textContent = 'Torch: Off';
+
+    showReader(false);
+
+    if (show) {
+
+      status(
+        'Scanner paused. Tap Start Scanning to resume.'
+      );
+
+    }
+
+  } catch (e) {
+
+    status(
+      'Could not stop camera. Close or reload this page.',
+      'warn'
+    );
+
+  } finally {
+
+    busy = false;
+
+    controls();
+
+  }
+
+}
+
+
+// ==========================================
+// BUTTON EVENTS
+// ==========================================
+
+$('start').onclick = startCamera;
+
+$('stop').onclick = () => stopCamera();
+
+$('sound').onclick = () => {
+
+  sound = !sound;
+
+  $('sound').textContent =
+    'Sound: ' + (sound ? 'On' : 'Off');
+
+  $('sound').setAttribute(
+    'aria-pressed',
+    String(sound)
+  );
+
+};
+
+$('torch').onclick = async () => {
+
+  try {
+
+    await scanner.applyVideoConstraints({
+
+      advanced: [
+        { torch: !torch }
+      ]
+
+    });
+
+    torch = !torch;
+
+    $('torch').textContent =
+      'Torch: ' + (torch ? 'On' : 'Off');
+
+  } catch (e) {
+
+    status(
+      'Torch is not available on this device.',
+      'warn'
+    );
+
+  }
+
+};
+
+$('end').onclick = async () => {
+
+  if (sending) return;
+
+  ended = true;
+
+  if (live) {
+
+    await stopCamera(false);
+
+  }
+
+  connection('Phone session ended');
+
+  status(
+    'Phone scanning ended. Disconnect on the computer ' +
+    'to revoke pairing.'
+  );
+
+  controls();
+
+};
+
+
+// ==========================================
+// INITIALIZE MOBILE SCANNER
+// ==========================================
+
+if (VALID_PAIRING) {
+
+  connection('Pairing link received');
+
+  status(
+    'Keep the computer Sales page open. ' +
+    'Tap Start Scanning to scan a product.'
+  );
+
+} else {
+
+  blocked = true;
+
+  connection(
+    'Not paired with Sales',
+    'bad'
+  );
+
+  status(
+
+    'Please open the computer Sales Module, ' +
+    'click Connect Mobile Scanner and scan the ' +
+    'generated QR code using your phone camera.',
+
+    'warn'
+
+  );
+
+}
+
+controls();
+
+</script>
+
+</body>
+</html> 
