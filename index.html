@@ -20,32 +20,38 @@ function connection(msg,type=''){ $('connectionText').textContent=msg;$('connect
 function controls(){ $('start').hidden=live;$('start').disabled=busy||sending||ended||blocked;$('stop').hidden=!live;$('stop').disabled=busy;$('end').disabled=busy||sending||ended;$('liveLabel').textContent=live?'● LIVE':'● READY';$('liveLabel').className='live '+(live?'on':''); }
 function showReader(on){$('reader').hidden=!on;$('placeholder').hidden=on;}
 function requestId(){return 's'+crypto.randomUUID();}
-function checkScanReceipt(id){
- return new Promise((resolve,reject)=>{
-  const cb='mbAck_'+crypto.randomUUID().replace(/-/g,'');
-  const script=document.createElement('script');
-  let timer;
-  function clean(){clearTimeout(timer);script.remove();delete window[cb];}
-  window[cb]=r=>{clean();resolve(r);};
-  script.onerror=()=>{clean();reject(new Error('Cannot verify server receipt'));};
-  timer=setTimeout(()=>{clean();reject(new Error('Server confirmation timeout'));},12000);
-  const url=new URL(API);
-  for(const [k,v] of Object.entries({mobileAction:'checkScan',sid:SID,key:KEY,requestId:id,callback:cb,_:Date.now()}))url.searchParams.set(k,v);
-  script.referrerPolicy='no-referrer';script.src=url.href;document.head.appendChild(script);
- });
+let bridgeFrame=null, bridgeWindow=null, bridgeOrigin=null, bridgeLoading=null, bridgeNonce='';
+const bridgePending=new Map();
+function trustedOrigin(origin){try{const u=new URL(origin);return u.protocol==='https:' && (u.hostname==='script.google.com'||u.hostname==='script.googleusercontent.com'||u.hostname.endsWith('-script.googleusercontent.com'));}catch(e){return false;}}
+function insideFrame(root,target,depth=0){if(root===target)return true;if(depth>=5)return false;try{for(let i=0;i<root.length;i++){if(insideFrame(root.frames[i],target,depth+1))return true;}}catch(e){}return false;}
+window.addEventListener('message',e=>{
+ const d=e.data;
+ if(!d||d.nonce!==bridgeNonce||!trustedOrigin(e.origin)||!bridgeFrame)return;
+ if(d.type==='MIRACLE_READY'&&!bridgeWindow&&insideFrame(bridgeFrame.contentWindow,e.source)){bridgeWindow=e.source;bridgeOrigin=e.origin;return;}
+ if(e.source!==bridgeWindow||e.origin!==bridgeOrigin||d.type!=='MIRACLE_RESULT')return;
+ const pending=bridgePending.get(d.requestId);if(!pending)return;
+ clearTimeout(pending.timer);bridgePending.delete(d.requestId);
+ if(d.ok===true)pending.resolve(d);else pending.reject(new Error(d.error||'Barcode rejected.'));
+});
+function initializeBridge(){
+ if(bridgeWindow)return Promise.resolve();if(bridgeLoading)return bridgeLoading;
+ bridgeNonce=crypto.randomUUID().replace(/-/g,'');
+ bridgeLoading=new Promise((resolve,reject)=>{
+  bridgeFrame=document.createElement('iframe');bridgeFrame.title='Miracle AIS connection';bridgeFrame.referrerPolicy='no-referrer';
+  bridgeFrame.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px';
+  const url=new URL(API);url.searchParams.set('page','scannerBridge');url.searchParams.set('nonce',bridgeNonce);bridgeFrame.src=url.href;
+  document.body.appendChild(bridgeFrame);const start=Date.now();
+  const timer=setInterval(()=>{if(bridgeWindow){clearInterval(timer);resolve();}else if(Date.now()-start>20000){clearInterval(timer);bridgeFrame.remove();bridgeFrame=null;bridgeLoading=null;reject(new Error('Scanner Bridge could not connect.'));}},200);
+ });return bridgeLoading;
 }
 async function transmit(code,id){
  if(!validPair)throw new Error('Open the pairing QR from Sales.');
- const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);
- try{await fetch(API,{method:'POST',mode:'no-cors',credentials:'omit',redirect:'follow',body:new URLSearchParams({mobileAction:'queueBarcode',sid:SID,key:KEY,code,requestId:id}),signal:controller.signal});}catch(e){}finally{clearTimeout(timer);}
- let lastError='';
- for(let i=0;i<5;i++){
-  await new Promise(r=>setTimeout(r,1200));let result;
-  try{result=await checkScanReceipt(id);}catch(e){lastError=e.message;continue;}
-  if(result && result.ok===false)throw new Error(result.error||'Scan rejected');
-  if(result && result.ok && result.accepted)return {ok:true,duplicate:false};
- }
- throw new Error(lastError||'Barcode receipt not confirmed. Check computer cart.');
+ await initializeBridge();
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{bridgePending.delete(id);reject(new Error('Server confirmation timed out. Check computer cart.'));},20000);
+  bridgePending.set(id,{resolve,reject,timer});
+  bridgeWindow.postMessage({type:'MIRACLE_BARCODE',nonce:bridgeNonce,sid:SID,key:KEY,code,requestId:id},bridgeOrigin);
+ });
 }
 function feedback(){try{if(navigator.vibrate)navigator.vibrate(65);if(sound&&audio&&audio.state==='running'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=920;g.gain.value=.09;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.12);}}catch(e){}}
 function record(code){count++;$('count').textContent=String(count).padStart(2,'0');$('last').textContent=code;const prev=history.get(code);history.delete(code);history.set(code,{qty:(prev?.qty||0)+1,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})});$('historyCount').textContent=count+' items';$('empty').hidden=true;const list=$('history');list.replaceChildren();[...history.entries()].reverse().slice(0,8).forEach(([barcode,item])=>{const li=document.createElement('li'),tile=document.createElement('span'),detail=document.createElement('div'),b=document.createElement('b'),time=document.createElement('small'),qty=document.createElement('div'),n=document.createElement('b'),tag=document.createElement('small');tile.className='tile';tile.textContent='▥';detail.className='detail';b.textContent=barcode;time.textContent=item.time;detail.append(b,time);qty.className='qty';n.textContent='×'+item.qty;tag.textContent=MODE==='preview'?'Local only':'Queued';qty.append(n,tag);li.append(tile,detail,qty);list.append(li);});}
