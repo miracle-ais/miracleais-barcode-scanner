@@ -1,0 +1,1 @@
+# miracleais-barcode-scanner
