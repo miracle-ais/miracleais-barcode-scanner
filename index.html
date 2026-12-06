@@ -1,5 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Miracle AIS | Live Scanner</title>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f4f6;color:#18181b;font:15px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}header{background:#171717;color:white;padding:24px 20px 22px;border-bottom:4px solid #c7192c}header>div,main{max-width:480px;margin:auto}.row{display:flex;align-items:center;gap:12px}.between{justify-content:space-between}.brand{background:#c7192c;border-radius:14px;width:48px;height:48px;display:grid;place-items:center;flex:none}h1{font-size:23px;margin:0}h2{font-size:17px;margin:0}small,.muted{font-size:12px;color:#71717a}.sub{color:#bdbdc4;letter-spacing:1.5px;font-size:10px;font-weight:700;margin-top:5px}.connection{margin-top:19px;font-size:12px;color:#d4d4d8}.dot{width:8px;height:8px;background:#a1a1aa;border-radius:50%;display:inline-block;margin-right:7px}.good .dot{background:#4ade80}.bad .dot{background:#fb7185}main{padding:16px 14px 32px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.card{background:white;border:1px solid #e5e7eb;border-radius:18px;padding:16px;margin-bottom:13px;box-shadow:0 3px 12px #00000006;min-width:0}.label{font-size:10px;font-weight:750;letter-spacing:1.1px;color:#71717a}.number{font-size:32px;font-weight:800;margin:6px 0;overflow-wrap:anywhere}.last{font-size:24px;color:#c7192c}.live{font-size:11px;font-weight:800;color:#71717a}.live.on{color:#c7192c}.view{position:relative;background:#202024;border-radius:14px;overflow:hidden;min-height:205px;margin:14px 0;display:grid;place-items:center}.placeholder{color:#d4d4d8;text-align:center;width:100%;padding:25px 16px}.frame{width:85%;height:100px;margin:0 auto 18px;position:relative;border:2px solid #eee;border-radius:10px;display:grid;place-items:center}.frame:after{content:'';position:absolute;left:8%;right:8%;height:2px;background:#f43f5e}.bars{width:60%;height:50px;background:repeating-linear-gradient(90deg,#e4e4e7 0 2px,transparent 2px 5px,#e4e4e7 5px 9px,transparent 9px 12px);opacity:.65}#reader{width:100%;border:0!important}#reader video{width:100%!important}button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:50px;padding:12px 16px;cursor:pointer;background:#c7192c;color:white;width:100%}button.secondary{background:#f1f1f3;color:#27272a}button:disabled{opacity:.5;cursor:default}.controls{display:flex;gap:8px;margin-top:9px}.controls button{font-size:13px;min-height:44px}.status{background:#f4f4f5;padding:13px;border-radius:12px;line-height:1.45;font-size:13px;overflow-wrap:anywhere;margin-bottom:12px}.status.ok{background:#eaf7ee;color:#166534}.status.warn{background:#fff1e7;color:#9a3412}.hint{font-size:12px;line-height:1.55;color:#71717a;margin:12px 0 0}.history{list-style:none;margin:8px 0 0;padding:0}.history li{display:flex;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid #eee}.history li:last-child{border:0}.tile{background:#f1f1f3;border-radius:10px;width:38px;height:38px;display:grid;place-items:center;flex:none}.detail{flex:1;min-width:0;overflow-wrap:anywhere}.detail small{display:block;margin-top:4px}.qty{text-align:right;flex:none}.qty small{display:block;color:#166534;margin-top:4px}.foot{text-align:center;font-size:12px;color:#71717a;line-height:1.6} [hidden]{display:none!important}
@@ -20,42 +23,22 @@ function connection(msg,type=''){ $('connectionText').textContent=msg;$('connect
 function controls(){ $('start').hidden=live;$('start').disabled=busy||sending||ended||blocked;$('stop').hidden=!live;$('stop').disabled=busy;$('end').disabled=busy||sending||ended;$('liveLabel').textContent=live?'● LIVE':'● READY';$('liveLabel').className='live '+(live?'on':''); }
 function showReader(on){$('reader').hidden=!on;$('placeholder').hidden=on;}
 function requestId(){return 's'+crypto.randomUUID();}
-let bridgeFrame=null, bridgeWindow=null, bridgeOrigin=null, bridgeLoading=null, bridgeNonce='';
-const bridgePending=new Map();
-function trustedOrigin(origin){try{const u=new URL(origin);return u.protocol==='https:' && (u.hostname==='script.google.com'||u.hostname==='script.googleusercontent.com'||u.hostname.endsWith('-script.googleusercontent.com'));}catch(e){return false;}}
-function insideFrame(root,target,depth=0){if(root===target)return true;if(depth>=5)return false;try{for(let i=0;i<root.length;i++){if(insideFrame(root.frames[i],target,depth+1))return true;}}catch(e){}return false;}
-window.addEventListener('message',e=>{
- const d=e.data;
- if(!d||d.nonce!==bridgeNonce||!trustedOrigin(e.origin)||!bridgeFrame)return;
- if(d.type==='MIRACLE_READY'&&!bridgeWindow&&insideFrame(bridgeFrame.contentWindow,e.source)){bridgeWindow=e.source;bridgeOrigin=e.origin;return;}
- if(e.source!==bridgeWindow||e.origin!==bridgeOrigin||d.type!=='MIRACLE_RESULT')return;
- const pending=bridgePending.get(d.requestId);if(!pending)return;
- clearTimeout(pending.timer);bridgePending.delete(d.requestId);
- if(d.ok===true)pending.resolve(d);else pending.reject(new Error(d.error||'Barcode rejected.'));
-});
-function initializeBridge(){
- if(bridgeWindow)return Promise.resolve();if(bridgeLoading)return bridgeLoading;
- bridgeNonce=crypto.randomUUID().replace(/-/g,'');
- bridgeLoading=new Promise((resolve,reject)=>{
-  bridgeFrame=document.createElement('iframe');bridgeFrame.title='Miracle AIS connection';bridgeFrame.referrerPolicy='no-referrer';
-  bridgeFrame.style.cssText='position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:-9999px';
-  const url=new URL(API);url.searchParams.set('page','scannerBridge');url.searchParams.set('nonce',bridgeNonce);bridgeFrame.src=url.href;
-  document.body.appendChild(bridgeFrame);const start=Date.now();
-  const timer=setInterval(()=>{if(bridgeWindow){clearInterval(timer);resolve();}else if(Date.now()-start>20000){clearInterval(timer);bridgeFrame.remove();bridgeFrame=null;bridgeLoading=null;reject(new Error('Scanner Bridge could not connect.'));}},200);
- });return bridgeLoading;
+let fbAuth=null, fbDb=null, fbReady=null;
+async function firebaseReady(){
+ if(!fbReady)fbReady=(async()=>{
+ const app=firebase.initializeApp({apiKey:'AIzaSyCspBR6wO44hzuzZuE22HI-vVjCtox-Jd0',authDomain:'miracle-ais.firebaseapp.com',projectId:'miracle-ais',databaseURL:'https://miracle-ais-default-rtdb.asia-southeast1.firebasedatabase.app',appId:'1:487212910931:web:488b50c7a2a23adfaa79a6'});
+ fbAuth=app.auth();await fbAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);await fbAuth.signInAnonymously();fbDb=app.database();
+ })();return fbReady;
 }
 async function transmit(code,id){
  if(!validPair)throw new Error('Open the pairing QR from Sales.');
- await initializeBridge();
- return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{bridgePending.delete(id);reject(new Error('Server confirmation timed out. Check computer cart.'));},20000);
-  bridgePending.set(id,{resolve,reject,timer});
-  bridgeWindow.postMessage({type:'MIRACLE_BARCODE',nonce:bridgeNonce,sid:SID,key:KEY,code,requestId:id},bridgeOrigin);
- });
+ await firebaseReady();
+ const write=fbDb.ref('scannerSessions/'+SID+'/inbox/'+KEY+'/'+id).set({code:code,uid:fbAuth.currentUser.uid,at:firebase.database.ServerValue.TIMESTAMP});
+ let timer;try{await Promise.race([write,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('Firebase confirmation timed out. Check computer cart.')),20000);})]);return {ok:true};}finally{clearTimeout(timer);}
 }
 function feedback(){try{if(navigator.vibrate)navigator.vibrate(65);if(sound&&audio&&audio.state==='running'){const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=920;g.gain.value=.09;o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.12);}}catch(e){}}
 function record(code){count++;$('count').textContent=String(count).padStart(2,'0');$('last').textContent=code;const prev=history.get(code);history.delete(code);history.set(code,{qty:(prev?.qty||0)+1,time:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})});$('historyCount').textContent=count+' items';$('empty').hidden=true;const list=$('history');list.replaceChildren();[...history.entries()].reverse().slice(0,8).forEach(([barcode,item])=>{const li=document.createElement('li'),tile=document.createElement('span'),detail=document.createElement('div'),b=document.createElement('b'),time=document.createElement('small'),qty=document.createElement('div'),n=document.createElement('b'),tag=document.createElement('small');tile.className='tile';tile.textContent='▥';detail.className='detail';b.textContent=barcode;time.textContent=item.time;detail.append(b,time);qty.className='qty';n.textContent='×'+item.qty;tag.textContent=MODE==='preview'?'Local only':'Queued';qty.append(n,tag);li.append(tile,detail,qty);list.append(li);});}
-async function send(code){if(sending||ended||blocked)return;sending=true;controls();status('Sending '+code+' …');try{const r=await transmit(code,requestId());if(!r||!r.ok)throw new Error('Scan not confirmed');if(!r.duplicate)record(code);connection(MODE==='preview'?'Preview · not connected':'Sales queue responding',MODE==='preview'?'':'good');status(MODE==='preview'?'✓ '+code+' detected locally':'✓ '+code+' queued for Sales. Check computer cart.','ok');feedback();}catch(e){blocked=true;connection('Check connection','bad');status('Scan not confirmed. Check the computer cart before reconnecting: '+String(e?.message||e),'warn');}finally{sending=false;controls();if(blocked&&live)await stopCamera(false);}}
+async function send(code){if(sending||ended||blocked)return;sending=true;controls();status('Sending '+code+' …');try{const r=await transmit(code,requestId());if(!r||!r.ok)throw new Error('Scan not confirmed');if(!r.duplicate)record(code);connection(MODE==='preview'?'Preview · not connected':'Firebase queue accepted',MODE==='preview'?'':'good');status(MODE==='preview'?'✓ '+code+' detected locally':'✓ '+code+' queued for Sales. Check computer cart.','ok');feedback();}catch(e){blocked=true;connection('Check connection','bad');status('Scan not confirmed. Check the computer cart before reconnecting: '+String(e?.message||e),'warn');}finally{sending=false;controls();if(blocked&&live)await stopCamera(false);}}
 function detected(raw){const code=String(raw||'').trim();if(!code)return;lastSeen=Date.now();if(sending||blocked||ended||code===latched)return;latched=code;send(code);}
 function missed(){if(Date.now()-lastSeen>1200)latched='';}
 async function startCamera(){if(busy||live||ended||blocked)return;busy=true;controls();try{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('Camera requires a supported HTTPS browser.');if(typeof Html5Qrcode==='undefined')throw new Error('Scanner library failed to load.');try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audio=audio||new AC();await audio.resume();}}catch(e){}showReader(true);scanner=new Html5Qrcode('reader',{formatsToSupport:[Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.ITF]});latched='';lastSeen=0;await scanner.start({facingMode:'environment'},{fps:12,qrbox:(w,h)=>({width:Math.floor(w*.84),height:Math.floor(Math.min(h*.65,w*.42))})},detected,missed);live=true;try{$('torch').hidden=!scanner.getRunningTrackCapabilities().torch;}catch(e){}if(!sending&&!count)status('Camera ready. Align a barcode inside the frame.');}catch(e){try{if(scanner)scanner.clear();}catch(x){}scanner=null;showReader(false);status('Camera unavailable: '+String(e?.message||e)+'. Check Safari camera permissions and open this HTTPS page directly.','warn');}finally{busy=false;controls();}}
